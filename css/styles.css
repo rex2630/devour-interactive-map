@@ -288,3 +288,38 @@ main > aside {
   main { display: flex !important; flex-direction: column !important; }
   main > div:first-child, main > aside { width: 100% !important; min-width: 0 !important; }
 }
+
+
+/* Manor grave portrait picker */
+.grave-heads-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 3px 1px 8px;
+}
+.grave-head-choice {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    min-width: 0;
+    padding: 3px;
+    border: 1px solid rgba(255,255,255,.28);
+    background: #080808;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.grave-head-choice img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.grave-head-choice:hover,
+.grave-head-choice.selected-choice {
+    border: 2px solid #e02020;
+    box-shadow: 0 0 0 2px rgba(224,32,32,.22);
+}
+.manor-grave-node { cursor: pointer; }
+.manor-grave-node:focus { outline: none; }
+.manor-grave-node:focus rect:nth-child(1) { stroke: #fff; }

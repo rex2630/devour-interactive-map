@@ -133,6 +133,25 @@
                 manor: []
             };
 
+            const MANOR_GRAVES = [
+                { id: 'manor-grave-statue', floor: 'Ground Floor', room: 'Statue', x: 325, y: 430 },
+                { id: 'manor-grave-front-east', floor: 'Ground Floor', room: 'Front Garden', x: 850, y: 405 },
+                { id: 'manor-grave-house-west', floor: 'Ground Floor', room: 'House Entrance', x: 425, y: 590 },
+                { id: 'manor-grave-house-center', floor: 'Ground Floor', room: 'House Entrance', x: 585, y: 585 },
+                { id: 'manor-grave-house-east', floor: 'Ground Floor', room: 'House Entrance', x: 650, y: 585 },
+                { id: 'manor-grave-back-north', floor: 'Ground Floor', room: 'Back Garden', x: 455, y: 845 },
+                { id: 'manor-grave-east-path', floor: 'Ground Floor', room: 'Garden Path', x: 900, y: 760 },
+                { id: 'manor-grave-back-south', floor: 'Ground Floor', room: 'Back Garden', x: 565, y: 1035 },
+                { id: 'manor-grave-gazebo', floor: 'Ground Floor', room: 'Gazebo', x: 790, y: 1000 },
+                { id: 'manor-grave-back-east', floor: 'Ground Floor', room: 'Back Garden', x: 455, y: 1030 }
+            ];
+            const MANOR_HEADS = Array.from({ length: 10 }, (_, i) => ({
+                id: `head-${String(i + 1).padStart(2, '0')}`,
+                label: `Head ${i + 1}`,
+                src: `./assets/manor-head-${String(i + 1).padStart(2, '0')}.jpg`
+            }));
+            const ALL_GRAVE_IDS = new Set(MANOR_GRAVES.map((p) => p.id));
+
             const ALL_SPAWN_IDS = new Set([
                 ...SPAWN_POINTS.inn.map((p) => p.id),
                 ...SPAWN_POINTS.manor.map((p) => p.id)
@@ -182,7 +201,9 @@
                 activeMap: getInitialMap(),
                 streamerMode: false,
                 assignments: createDefaultAssignments(),
+                graveAssignments: Object.fromEntries(MANOR_GRAVES.map((p) => [p.id, null])),
                 selectedSpotId: null,
+                selectedSpotType: 'ritual',
                 peerId: null,
                 isHost: false,
                 hostConn: null,
@@ -218,6 +239,7 @@
                 popover: document.getElementById('symbol-popover'),
                 popoverSpotTitle: document.getElementById('popover-spot-title'),
                 popoverSymbolsGrid: document.getElementById('popover-symbols-grid'),
+                graveHeadsGrid: document.getElementById('grave-heads-grid'),
                 popoverCloseBtn: document.getElementById('popover-close-btn'),
                 popoverClearBtn: document.getElementById('popover-clear-btn')
             };
@@ -472,8 +494,114 @@
                 return el;
             }
 
+            function renderManorGraves(containerEl) {
+                containerEl.innerHTML = '';
+                MANOR_GRAVES.forEach((spot) => {
+                    const assigned = state.graveAssignments[spot.id] || null;
+                    const head = MANOR_HEADS.find((item) => item.id === assigned);
+                    const g = createSvgElement('g', {
+                        class: `manor-grave-node${state.selectedSpotId === spot.id ? ' active-selected' : ''}`,
+                        transform: `translate(${spot.x}, ${spot.y})`,
+                        'data-spot-id': spot.id,
+                        role: 'button',
+                        tabindex: '0',
+                        'aria-label': `${spot.room} grave${head ? `, ${head.label}` : ', unassigned'}`
+                    });
+                    // Large invisible hit target keeps the grave easy to select.
+                    g.appendChild(createSvgElement('rect', {
+                        x: -24, y: -34, width: 48, height: 68,
+                        fill: 'transparent', stroke: 'transparent'
+                    }));
+                    if (head) {
+                        g.appendChild(createSvgElement('rect', {
+                            x: -21, y: -31, width: 42, height: 62,
+                            fill: '#080808', stroke: '#e02020', 'stroke-width': 3
+                        }));
+                        const image = createSvgElement('image', {
+                            href: head.src, x: -18, y: -28, width: 36, height: 56,
+                            preserveAspectRatio: 'xMidYMid slice',
+                            'pointer-events': 'none'
+                        });
+                        g.appendChild(image);
+                    } else {
+                        g.appendChild(createSvgElement('rect', {
+                            x: -21, y: -31, width: 42, height: 62,
+                            fill: 'none', stroke: '#ed1717', 'stroke-width': 3
+                        }));
+                        g.appendChild(createSvgElement('path', {
+                            d: 'M 0,-21 V 21 M -12,0 H 12',
+                            fill: 'none', stroke: '#ed1717', 'stroke-width': 2.8,
+                            'pointer-events': 'none'
+                        }));
+                    }
+                    g.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openGravePicker(spot);
+                    });
+                    g.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault(); e.stopPropagation(); openGravePicker(spot);
+                        }
+                    });
+                    containerEl.appendChild(g);
+                });
+            }
+
+            function openGravePicker(spot) {
+                state.selectedSpotId = spot.id;
+                state.selectedSpotType = 'grave';
+                renderSpawnLayers();
+                dom.popoverSpotTitle.textContent = `${spot.room} • Choose a head`;
+                dom.popoverClearBtn.textContent = 'Clear Grave';
+                dom.popoverSymbolsGrid.classList.add('hidden');
+                dom.graveHeadsGrid.classList.remove('hidden');
+                highlightSelectedHeadInPicker(state.graveAssignments[spot.id] || null);
+                dom.popover.classList.remove('hidden');
+                requestAnimationFrame(positionSymbolPopoverForSelectedSpot);
+            }
+
+            function buildGraveHeadButtons() {
+                dom.graveHeadsGrid.innerHTML = '';
+                MANOR_HEADS.forEach((head) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'grave-head-choice';
+                    btn.dataset.headId = head.id;
+                    btn.title = head.label;
+                    btn.setAttribute('aria-label', head.label);
+                    const img = document.createElement('img');
+                    img.src = head.src; img.alt = head.label;
+                    btn.appendChild(img);
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (!state.selectedSpotId || state.selectedSpotType !== 'grave') return;
+                        assignHeadToGrave(state.selectedSpotId, head.id);
+                        closeSymbolPopover();
+                    });
+                    dom.graveHeadsGrid.appendChild(btn);
+                });
+            }
+
+            function highlightSelectedHeadInPicker(headId) {
+                dom.graveHeadsGrid.querySelectorAll('.grave-head-choice').forEach((btn) => {
+                    btn.classList.toggle('selected-choice', btn.dataset.headId === headId);
+                });
+            }
+
+            function assignHeadToGrave(spotId, headId, shouldBroadcast = true) {
+                if (!ALL_GRAVE_IDS.has(spotId)) return;
+                const valid = headId && MANOR_HEADS.some((h) => h.id === headId) ? headId : null;
+                state.graveAssignments[spotId] = valid;
+                renderSpawnLayers();
+                if (shouldBroadcast) broadcastStateUpdate({ graveSpotUpdate: { spotId, headId: valid } });
+            }
+
             function renderSpawnLayerForMap(mapKey, containerEl) {
                 containerEl.innerHTML = '';
+                if (mapKey === 'manor') {
+                    renderManorGraves(containerEl);
+                    return;
+                }
                 const spots = SPAWN_POINTS[mapKey] || [];
                 const k = mapKey === 'inn' ? 1.08 : 1;
 
@@ -555,6 +683,8 @@
 
             function buildPopoverSymbolButtons() {
                 dom.popoverSymbolsGrid.innerHTML = '';
+                dom.popoverSymbolsGrid.classList.remove('hidden');
+                dom.graveHeadsGrid.classList.add('hidden');
 
                 RITUAL_SYMBOLS.forEach((sym) => {
                     const btn = document.createElement('button');
@@ -634,6 +764,9 @@
             }
 
             function openSymbolPopoverForSpot(spot, svgGroupEl) {
+                state.selectedSpotType = 'ritual';
+                dom.popoverSymbolsGrid.classList.remove('hidden');
+                dom.graveHeadsGrid.classList.add('hidden');
                 state.selectedSpotId = spot.id;
                 renderSpawnLayers();
 
@@ -641,6 +774,7 @@
                 highlightSelectedSymbolInPopover(currentSym);
 
                 dom.popoverSpotTitle.textContent = `${spot.floor} • ${spot.room}`;
+                dom.popoverClearBtn.textContent = 'Clear Spot (Red Dot)';
                 dom.popover.classList.remove('hidden');
 
                 // Wait until the replacement marker and visible popover have
@@ -654,6 +788,7 @@
             function closeSymbolPopover() {
                 if (!state.selectedSpotId && dom.popover.classList.contains('hidden')) return;
                 state.selectedSpotId = null;
+                state.selectedSpotType = 'ritual';
                 dom.popover.classList.add('hidden');
                 renderSpawnLayers();
             }
@@ -673,12 +808,14 @@
 
             function clearAllAssignments(shouldBroadcast = true) {
                 state.assignments = createDefaultAssignments();
+                state.graveAssignments = Object.fromEntries(MANOR_GRAVES.map((p) => [p.id, null]));
                 closeSymbolPopover();
                 renderSpawnLayers();
 
                 if (shouldBroadcast) {
                     broadcastStateUpdate({
-                        assignments: state.assignments
+                        assignments: state.assignments,
+                        graveAssignments: state.graveAssignments
                     });
                 }
             }
@@ -705,8 +842,15 @@
                             }
                         }
                         state.assignments = next;
-                        renderSpawnLayers();
                     }
+                    if (payload.state.graveAssignments && typeof payload.state.graveAssignments === 'object') {
+                        const graves = Object.fromEntries(MANOR_GRAVES.map((p) => [p.id, null]));
+                        for (const [k, v] of Object.entries(payload.state.graveAssignments)) {
+                            if (ALL_GRAVE_IDS.has(k) && MANOR_HEADS.some((h) => h.id === v)) graves[k] = v;
+                        }
+                        state.graveAssignments = graves;
+                    }
+                    renderSpawnLayers();
                 } else if (payload.type === 'STATE_DELTA') {
                     if (payload.activeMap && payload.activeMap !== state.activeMap) {
                         setActiveMap(payload.activeMap, false);
@@ -714,6 +858,19 @@
                     if (payload.spotUpdate && ALL_SPAWN_IDS.has(payload.spotUpdate.spotId)) {
                         const { spotId, symbolId } = payload.spotUpdate;
                         state.assignments[spotId] = symbolId && SYMBOL_MAP[symbolId] ? symbolId : null;
+                        renderSpawnLayers();
+                    }
+                    if (payload.graveSpotUpdate && ALL_GRAVE_IDS.has(payload.graveSpotUpdate.spotId)) {
+                        const { spotId, headId } = payload.graveSpotUpdate;
+                        state.graveAssignments[spotId] = MANOR_HEADS.some((h) => h.id === headId) ? headId : null;
+                        renderSpawnLayers();
+                    }
+                    if (payload.graveAssignments && typeof payload.graveAssignments === 'object') {
+                        const graves = Object.fromEntries(MANOR_GRAVES.map((p) => [p.id, null]));
+                        for (const [k, v] of Object.entries(payload.graveAssignments)) {
+                            if (ALL_GRAVE_IDS.has(k) && MANOR_HEADS.some((h) => h.id === v)) graves[k] = v;
+                        }
+                        state.graveAssignments = graves;
                         renderSpawnLayers();
                     }
                     if (payload.assignments && typeof payload.assignments === 'object') {
@@ -789,7 +946,8 @@
                             type: 'FULL_STATE',
                             state: {
                                 activeMap: state.activeMap,
-                                assignments: state.assignments
+                                assignments: state.assignments,
+                                graveAssignments: state.graveAssignments
                             }
                         });
                     });
@@ -953,7 +1111,11 @@
                 dom.popoverClearBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (!state.selectedSpotId) return;
-                    assignSymbolToSpot(state.selectedSpotId, null, true);
+                    if (state.selectedSpotType === 'grave') {
+                        assignHeadToGrave(state.selectedSpotId, null, true);
+                    } else {
+                        assignSymbolToSpot(state.selectedSpotId, null, true);
+                    }
                     closeSymbolPopover();
                 });
 
@@ -984,6 +1146,7 @@
 
             function init() {
                 buildPopoverSymbolButtons();
+            buildGraveHeadButtons();
                 updateStreamerModeUI();
                 renderSpawnLayers();
                 applyLanguage(language);

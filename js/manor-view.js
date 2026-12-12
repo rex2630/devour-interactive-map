@@ -31,6 +31,8 @@
             const group = document.getElementById(views[key].groups[0]);
             if (group) group.style.display = (name === 'all' || key === name) ? '' : 'none';
         });
+        const graveLayer = document.getElementById('manor-spawn-layer');
+        if (graveLayer) graveLayer.style.display = (name === 'all' || name === 'ground') ? '' : 'none';
         tabs.forEach(tab => {
             const active = tab.dataset.manorView === name;
             tab.classList.toggle('active', active);

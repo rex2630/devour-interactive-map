@@ -323,3 +323,18 @@ main > aside {
 .manor-grave-node { cursor: pointer; }
 .manor-grave-node:focus { outline: none; }
 .manor-grave-node:focus rect:nth-child(1) { stroke: #fff; }
+
+/* Town: fixed building icons are grey until the building is activated. */
+#town-spawn-layer .spawn-node { cursor: pointer; }
+#town-spawn-layer .town-building-hit-area { pointer-events: all; cursor: pointer; }
+#town-spawn-layer .town-building-symbol {
+    transition: opacity .16s ease, filter .16s ease;
+}
+#town-spawn-layer .town-building-symbol.is-inactive {
+    opacity: .42;
+    filter: grayscale(1);
+}
+#town-spawn-layer .town-building-symbol.is-active {
+    opacity: 1;
+    filter: none;
+}

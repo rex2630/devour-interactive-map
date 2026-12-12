@@ -185,16 +185,16 @@
                 ],
                 manor: [],
                 town: [
-                    { id: 'town-bank', floor: 'Town', room: 'Bank', x: 550, y: 610, hasFloor: true },
-                    { id: 'town-hotel', floor: 'Town', room: 'Hotel', x: 480, y: 310, hasFloor: true },
-                    { id: 'town-general-store', floor: 'Town', room: 'General Store', x: 310, y: 400, hasFloor: true },
-                    { id: 'town-saloon', floor: 'Town', room: 'Saloon', x: 775, y: 490, hasFloor: true },
-                    { id: 'town-sheriffs-office', floor: 'Town', room: "Sheriff's Office", x: 675, y: 280, hasFloor: true },
-                    { id: 'town-mine', floor: 'Town', room: 'Mine', x: 620, y: 120, hasFloor: false },
-                    { id: 'town-storage', floor: 'Town', room: 'Storage / Warehouse', x: 625, y: 570, hasFloor: false },
-                    { id: 'town-stables', floor: 'Town', room: 'Stables', x: 170, y: 580, hasFloor: false },
-                    { id: 'town-clothing-store', floor: 'Town', room: 'Clothing Store', x: 850, y: 220, hasFloor: true },
-                    { id: 'town-gun-store', floor: 'Town', room: 'Gun Store', x: 970, y: 415, hasFloor: true }
+                    { id: 'town-bank', floor: 'Town', room: 'Bank', x: 550, y: 610, hasFloor: true, symbolId: 'town-icon-05' },
+                    { id: 'town-hotel', floor: 'Town', room: 'Hotel', x: 480, y: 310, hasFloor: true, symbolId: 'town-icon-09' },
+                    { id: 'town-general-store', floor: 'Town', room: 'General Store', x: 310, y: 400, hasFloor: true, symbolId: 'town-icon-10' },
+                    { id: 'town-saloon', floor: 'Town', room: 'Saloon', x: 775, y: 490, hasFloor: true, symbolId: 'town-icon-07' },
+                    { id: 'town-sheriffs-office', floor: 'Town', room: "Sheriff's Office", x: 675, y: 280, hasFloor: true, symbolId: 'town-icon-08' },
+                    { id: 'town-mine', floor: 'Town', room: 'Mine', x: 620, y: 120, hasFloor: false, symbolId: 'town-icon-03' },
+                    { id: 'town-storage', floor: 'Town', room: 'Storage / Warehouse', x: 625, y: 570, hasFloor: false, symbolId: 'town-icon-04' },
+                    { id: 'town-stables', floor: 'Town', room: 'Stables', x: 170, y: 580, hasFloor: false, symbolId: 'town-icon-06' },
+                    { id: 'town-clothing-store', floor: 'Town', room: 'Clothing Store', x: 850, y: 220, hasFloor: true, symbolId: 'town-icon-02' },
+                    { id: 'town-gun-store', floor: 'Town', room: 'Gun Store', x: 970, y: 415, hasFloor: true, symbolId: 'town-icon-01' }
                 ]
             };
 
@@ -685,22 +685,38 @@
                         'data-spot-id': spot.id,
                         role: 'button',
                         tabindex: '0',
-                        'aria-label': `${spot.floor} - ${spot.room}`
+                        'aria-label': `${spot.floor} - ${spot.room}${mapKey === 'town' ? (assignedSymbolId ? ' - active' : ' - inactive') : ''}`
                     });
 
                     if (mapKey === 'town') {
-                        // One red clickable marker. Assigned artwork and floor indicator
-                        // are both contained inside this same circle.
+                        // A transparent hit target is required because the fixed icon
+                        // artwork itself has pointer-events disabled. Keep the whole
+                        // building clickable in both inactive and active states.
+                        group.setAttribute('pointer-events', 'all');
                         group.appendChild(createSvgElement('circle', {
-                            class: 'assigned-badge-bg', cx: 0, cy: 0, r: 24
+                            class: 'town-building-hit-area', cx: 0, cy: 0, r: 27,
+                            fill: 'transparent', 'pointer-events': 'all'
                         }));
 
-                        if (assignedSymbolId && SYMBOL_MAP[assignedSymbolId]) {
+                        // Each town building has a fixed icon. Inactive icons stay grey;
+                        // activating a building adds the red circular badge behind it.
+                        const fixedSymbol = SYMBOL_MAP[spot.symbolId];
+                        const isActive = Boolean(assignedSymbolId);
+
+                        if (isActive) {
+                            group.appendChild(createSvgElement('circle', {
+                                class: 'assigned-badge-bg', cx: 0, cy: 0, r: 24,
+                                'pointer-events': 'none'
+                            }));
+                        }
+
+                        if (fixedSymbol) {
                             const symbolIcon = createSvgElement('g', {
+                                class: `town-building-symbol${isActive ? ' is-active' : ' is-inactive'}`,
                                 transform: spot.hasFloor ? 'translate(0 -7) scale(.68)' : 'scale(.9)',
                                 'pointer-events': 'none'
                             });
-                            symbolIcon.innerHTML = SYMBOL_MAP[assignedSymbolId].svgInner;
+                            symbolIcon.innerHTML = fixedSymbol.svgInner;
                             group.appendChild(symbolIcon);
                         }
 
@@ -709,14 +725,14 @@
                             const floorText = createSvgElement('text', {
                                 x: -5, y: 19, 'text-anchor': 'middle',
                                 'font-size': 10, 'font-weight': 800,
-                                fill: '#ffffff', 'pointer-events': 'none'
+                                fill: isActive ? '#ffffff' : '#a6a6a6', 'pointer-events': 'none'
                             });
                             floorText.textContent = String(selectedFloor);
                             group.appendChild(floorText);
 
                             const stairs = createSvgElement('g', {
                                 transform: 'translate(1 7) scale(.29)',
-                                fill: 'none', stroke: '#ffffff', 'stroke-width': 4,
+                                fill: 'none', stroke: isActive ? '#ffffff' : '#999999', 'stroke-width': 4,
                                 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
                                 'pointer-events': 'none'
                             });
@@ -762,6 +778,12 @@
                     }
                     group.addEventListener('click', (e) => {
                         e.stopPropagation();
+                        if (mapKey === 'town') {
+                            assignSymbolToSpot(spot.id, state.assignments[spot.id] ? null : spot.symbolId);
+                            if (spot.hasFloor) openSymbolPopoverForSpot(spot, group);
+                            else closeSymbolPopover();
+                            return;
+                        }
                         openSymbolPopoverForSpot(spot, group);
                     });
 
@@ -769,7 +791,13 @@
                         if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             e.stopPropagation();
-                            openSymbolPopoverForSpot(spot, group);
+                            if (mapKey === 'town') {
+                                assignSymbolToSpot(spot.id, state.assignments[spot.id] ? null : spot.symbolId);
+                                if (spot.hasFloor) openSymbolPopoverForSpot(spot, group);
+                                else closeSymbolPopover();
+                            } else {
+                                openSymbolPopoverForSpot(spot, group);
+                            }
                         }
                     });
 
@@ -791,12 +819,11 @@
 
             function buildPopoverSymbolButtons() {
                 dom.popoverSymbolsGrid.innerHTML = '';
-                dom.popoverSymbolsGrid.classList.remove('hidden');
+                const isTownSpot = Boolean(state.selectedSpotId && state.selectedSpotId.startsWith('town-'));
+                dom.popoverSymbolsGrid.classList.toggle('hidden', isTownSpot);
                 dom.graveHeadsGrid.classList.add('hidden');
 
-                const availableSymbols = state.selectedSpotId && state.selectedSpotId.startsWith('town-')
-                    ? TOWN_SYMBOLS
-                    : RITUAL_SYMBOLS;
+                const availableSymbols = isTownSpot ? [] : RITUAL_SYMBOLS;
                 availableSymbols.forEach((sym) => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
@@ -911,7 +938,11 @@
                     });
                     dom.popover.insertBefore(townFloorControls, dom.popoverSymbolsGrid);
                 }
-                dom.popoverClearBtn.textContent = 'Clear Spot (Red Dot)';
+                const isTownSpot = spot.id.startsWith('town-');
+                dom.popoverClearBtn.classList.toggle('hidden', isTownSpot);
+                dom.popoverSpotTitle.textContent = isTownSpot
+                    ? `${spot.floor} • ${spot.room} — ${language === 'cs' ? 'patro' : 'floor'}`
+                    : `${spot.floor} • ${spot.room}`;
                 dom.popover.classList.remove('hidden');
 
                 // Wait until the replacement marker and visible popover have

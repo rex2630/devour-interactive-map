@@ -180,3 +180,43 @@
         #svg-manor .manor-room-label-small { font-size: 8.5px; letter-spacing: .005em; }
         .manor-room-label-tiny { font-size: 6.5px; letter-spacing: 0; }
         #svg-manor .manor-floor-heading { font-size: 34px; letter-spacing: .12em; fill: #c6c7c7; }
+
+
+/* Production layout: keep the control rail beside the map on desktop.
+   Explicit CSS avoids layout shifts if Tailwind's responsive utilities load late
+   or the browser is zoomed. */
+main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 238px;
+    align-items: start !important;
+    justify-content: stretch !important;
+    column-gap: 24px !important;
+}
+main > div:first-child {
+    width: 100%;
+    min-width: 0;
+    flex: none;
+}
+main > aside {
+    width: 238px !important;
+    min-width: 238px;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+}
+#map-layouts-slot {
+    width: 100%;
+    min-width: 0;
+}
+@media (max-width: 760px) {
+    main {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 20px !important;
+    }
+    main > aside {
+        width: 100% !important;
+        min-width: 0;
+        grid-column: 1;
+        grid-row: auto;
+    }
+}

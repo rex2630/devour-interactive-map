@@ -200,16 +200,16 @@
 
             const MANOR_GRAVES = [
                 // Positions aligned to the user's annotated ground-floor screenshot.
-                { id: 'manor-grave-statue', floor: 'Ground Floor', room: 'Statue', x: 330, y: 420 },
-                { id: 'manor-grave-front-east', floor: 'Ground Floor', room: 'Front Garden', x: 790, y: 510 },
-                { id: 'manor-grave-house-west', floor: 'Ground Floor', room: 'House Entrance', x: 475, y: 580 },
-                { id: 'manor-grave-house-center', floor: 'Ground Floor', room: 'House Entrance', x: 520, y: 580 },
-                { id: 'manor-grave-house-east', floor: 'Ground Floor', room: 'House Entrance', x: 645, y: 575 },
-                { id: 'manor-grave-back-north', floor: 'Ground Floor', room: 'Back Garden', x: 450, y: 830 },
+                { id: 'manor-grave-statue', floor: 'Ground Floor', room: 'Statue', x: 315, y: 430 },
+                { id: 'manor-grave-front-east', floor: 'Ground Floor', room: 'Front Garden', x: 790, y: 540 },
+                { id: 'manor-grave-house-west', floor: 'Ground Floor', room: 'House Entrance', x: 435, y: 600 },
+                { id: 'manor-grave-house-center', floor: 'Ground Floor', room: 'House Entrance', x: 550, y: 600 },
+                { id: 'manor-grave-house-east', floor: 'Ground Floor', room: 'House Entrance', x: 645, y: 570 },
+                { id: 'manor-grave-back-north', floor: 'Ground Floor', room: 'Back Garden', x: 450, y: 860 },
                 { id: 'manor-grave-east-path', floor: 'Ground Floor', room: 'Garden Path', x: 865, y: 855 },
-                { id: 'manor-grave-back-south', floor: 'Ground Floor', room: 'Back Garden', x: 450, y: 960 },
+                { id: 'manor-grave-back-south', floor: 'Ground Floor', room: 'Back Garden', x: 450, y: 995 },
                 { id: 'manor-grave-gazebo', floor: 'Ground Floor', room: 'Gazebo', x: 750, y: 965 },
-                { id: 'manor-grave-back-east', floor: 'Ground Floor', room: 'Back Garden', x: 560, y: 960 }
+                { id: 'manor-grave-back-east', floor: 'Ground Floor', room: 'Back Garden', x: 560, y: 1000 }
             ];
             const MANOR_HEADS = Array.from({ length: 10 }, (_, i) => ({
                 id: `head-${String(i + 1).padStart(2, '0')}`,

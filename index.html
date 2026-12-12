@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Devour Map | Inn</title>
+  <style>
+    :root {
+      --bg-dark: #1f1f1f;
+      --panel-bg: #181818;
+      --accent-red: #d33131;
+      --accent-red-hover: #b82525;
+      --text-light: #f0f0f0;
+      --text-muted: #9e9e9e;
+      --online-green: #4caf50;
+      --border-light: #e0e0e0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Status Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .room-status {
+      font-size: 16px;
+      color: var(--online-green);
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+
+    .token-dock {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid #555;
+      color: #ccc;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: 0.2s;
+    }
+    .reset-btn:hover {
+      border-color: var(--accent-red);
+      color: #fff;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 72px);
+    }
+
+    .map-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 260px 20px 20px;
+    }
+
+    svg.blueprint {
+      width: 100%;
+      height: 100%;
+      max-width: 1150px;
+      max-height: 720px;
+    }
+
+    .map-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 24px;
+      fill: #ffffff;
+      text-anchor: middle;
+    }
+
+    .room-wall {
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 2.2;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+    }
+
+    .room-fill {
+      fill: #242424;
+    }
+
+    .room-label {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 13px;
+      fill: #e8e8e8;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+    }
+
+    .door-tick {
+      stroke: #ffffff;
+      stroke-width: 2;
+    }
+
+    /* Draggable Ritual Tokens */
+    .token {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-color: var(--accent-red);
+      border: 2px solid #8a1616;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      position: fixed;
+      z-index: 100;
+      transition: transform 0.08s ease, box-shadow 0.15s ease;
+    }
+
+    .token:active {
+      cursor: grabbing;
+      transform: scale(1.12);
+      box-shadow: 0 6px 18px rgba(211, 49, 49, 0.7);
+      z-index: 200;
+    }
+
+    .token svg {
+      width: 28px;
+      height: 28px;
+      fill: #ffffff;
+      pointer-events: none;
+    }
+
+    /* Right Sidebar */
+    .sidebar {
+      position: fixed;
+      right: 22px;
+      top: 56px;
+      width: 225px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 50;
+    }
+
+    .panel-box {
+      border: 1px solid #d0d0d0;
+      padding: 12px;
+      background-color: rgba(24, 24, 24, 0.92);
+    }
+
+    .panel-title {
+      font-size: 15px;
+      margin: 0 0 10px 0;
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .map-btn {
+      width: 100%;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      border: 1px solid #ffffff;
+      background: transparent;
+      color: #ffffff;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .map-btn:last-child {
+      margin-bottom: 0;
+    }
+    .map-btn.active {
+      background-color: var(--accent-red);
+      border-color: var(--accent-red);
+      font-weight: 600;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      background-color: #ffffff;
+      color: #111111;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.15s;
+    }
+    .action-btn:hover {
+      background-color: #e6e6e6;
+    }
+
+    .coffee-btn {
+      background-color: var(--accent-red);
+      color: #ffffff;
+    }
+    .coffee-btn:hover {
+      background-color: var(--accent-red-hover);
+    }
+
+    .room-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .room-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #ccc;
+      background: #ffffff;
+      color: #111;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .copy-icon-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      cursor: pointer;
+      padding: 4px;
+      font-size: 15px;
+    }
+
+    .room-ctrl-btn {
+      width: 100%;
+      padding: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #fff;
+      margin-bottom: 6px;
+    }
+
+    .join-btn {
+      background: #ffffff;
+      color: #111111;
+    }
+    .join-btn:hover {
+      background: #e5e5e5;
+    }
+
+    .create-btn {
+      background: var(--accent-red);
+      border-color: var(--accent-red);
+      color: #ffffff;
+      margin-bottom: 0;
+    }
+    .create-btn:hover {
+      background: var(--accent-red-hover);
+    }
+
+    .footer-credit {
+      font-size: 12px;
+      color: #cccccc;
+      text-align: right;
+      margin-top: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111;
+      border: 1px solid var(--accent-red);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 4px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="room-status" id="statusText">Online in the room BMU394</div>
+    <button class="reset-btn" id="resetTokensBtn" title="Return all symbols to top bar">Reset Symbols</button>
+  </div>
+
+  <!-- Main Map Canvas -->
+  <div class="workspace" id="workspace">
+    <div class="map-stage" id="mapStage">
+
+      <!-- THE INN MAP -->
+      <svg id="innSvg" class="blueprint" viewBox="0 0 1120 680" xmlns="http://www.w3.org/2000/svg">
+        <!-- Titles -->
+        <text x="275" y="45" class="map-title">First Floor Inn Map</text>
+        <text x="805" y="45" class="map-title">Second Floor Inn Map</text>
+
+        <!-- ==================== FIRST FLOOR INN ==================== -->
+        <!-- Zara's Room Circle -->
+        <path d="M 465 30 A 58 58 0 1 0 545 30" class="room-wall" />
+        <text x="505" y="42" class="room-label" font-size="11">Zara's Room</text>
+
+        <!-- Onsen / Top-Left Yard -->
+        <rect x="170" y="95" width="105" height="125" class="room-wall" />
+        <text x="222" y="157" class="room-label">Onsen</text>
+
+        <!-- Garden -->
+        <path d="M 275 125 L 555 125 L 555 215 L 605 215 L 605 280 L 535 280 L 535 245 L 275 245 Z" class="room-wall" />
+        <text x="415" y="185" class="room-label">Garden</text>
+
+        <!-- Indoor Garden (Left) -->
+        <rect x="170" y="255" width="95" height="80" class="room-wall" />
+        <text x="217" y="290" class="room-label">Indoor</text>
+        <text x="217" y="306" class="room-label">Garden</text>
+
+        <!-- Laundri -->
+        <rect x="170" y="345" width="95" height="45" class="room-wall" />
+        <text x="217" y="368" class="room-label">Laundri</text>
+
+        <!-- Changing Room (Bottom Left) -->
+        <rect x="170" y="390" width="95" height="125" class="room-wall" />
+        <text x="217" y="445" class="room-label">Changing</text>
+        <text x="217" y="462" class="room-label">Room</text>
+
+        <!-- Indoor Bathroom -->
+        <rect x="275" y="255" width="105" height="65" class="room-wall" />
+        <text x="327" y="280" class="room-label">Indoor</text>
+        <text x="327" y="296" class="room-label">Bathroom</text>
+
+        <!-- Stairway (Mid-Left) -->
+        <rect x="275" y="320" width="105" height="45" class="room-wall" />
+        <text x="327" y="335" class="room-label">Stairway</text>
+        <!-- Stairs graphic -->
+        <g stroke="#fff" stroke-width="1.5">
+          <rect x="330" y="346" width="50" height="18" fill="none" />
+          <line x1="338" y1="346" x2="338" y2="364" />
+          <line x1="346" y1="346" x2="346" y2="364" />
+          <line x1="354" y1="346" x2="354" y2="364" />
+          <line x1="362" y1="346" x2="362" y2="364" />
+          <line x1="370" y1="346" x2="370" y2="364" />
+        </g>
+
+        <!-- Reception -->
+        <rect x="275" y="365" width="105" height="150" class="room-wall" />
+        <text x="327" y="440" class="room-label">Reception</text>
+
+        <!-- Entrance -->
+        <rect x="275" y="515" width="105" height="32" class="room-wall" />
+        <text x="327" y="531" class="room-label">Entrance</text>
+
+        <!-- Reading Room -->
+        <rect x="380" y="255" width="145" height="52" class="room-wall" />
+        <text x="452" y="281" class="room-label">Reading Room</text>
+
+        <!-- Indoor Garden (Center) -->
+        <rect x="395" y="307" width="60" height="82" class="room-wall" />
+        <text x="425" y="342" class="room-label">Indoor</text>
+        <text x="425" y="358" class="room-label">Garden</text>
+
+        <!-- Room 1 -->
+        <rect x="455" y="330" width="70" height="59" class="room-wall" />
+        <text x="490" y="360" class="room-label">Room 1</text>
+
+        <!-- Room 2 -->
+        <rect x="525" y="295" width="68" height="100" class="room-wall" />
+        <text x="559" y="345" class="room-label">Room 2</text>
+
+        <!-- Kitchen -->
+        <rect x="380" y="405" width="55" height="110" class="room-wall" />
+        <text x="407" y="460" class="room-label">Kitchen</text>
+
+        <!-- Recreation Room -->
+        <rect x="435" y="405" width="90" height="110" class="room-wall" />
+        <text x="480" y="452" class="room-label">Recreation</text>
+        <text x="480" y="468" class="room-label">Room</text>
+
+        <!-- Right Stairway Corridor -->
+        <rect x="525" y="405" width="68" height="110" class="room-wall" />
+        <text x="548" y="398" class="room-label" font-size="11">Stairway</text>
+        <g stroke="#fff" stroke-width="1.5">
+          <rect x="525" y="445" width="18" height="70" fill="none" />
+          <line x1="525" y1="455" x2="543" y2="455" />
+          <line x1="525" y1="465" x2="543" y2="465" />
+          <line x1="525" y1="475" x2="543" y2="475" />
+          <line x1="525" y1="485" x2="543" y2="485" />
+          <line x1="525" y1="495" x2="543" y2="495" />
+          <line x1="525" y1="505" x2="543" y2="505" />
+        </g>
+
+        <!-- ==================== SECOND FLOOR INN ==================== -->
+        <!-- Toilet -->
+        <rect x="735" y="130" width="95" height="58" class="room-wall" />
+        <text x="782" y="159" class="room-label">Toilet</text>
+
+        <!-- Stairway (Upper) -->
+        <rect x="735" y="188" width="95" height="68" class="room-wall" />
+        <text x="782" y="205" class="room-label">Stairway</text>
+        <g stroke="#fff" stroke-width="1.5">
+          <rect x="780" y="214" width="50" height="18" fill="none" />
+          <line x1="788" y1="214" x2="788" y2="232" />
+          <line x1="796" y1="214" x2="796" y2="232" />
+          <line x1="804" y1="214" x2="804" y2="232" />
+          <line x1="812" y1="214" x2="812" y2="232" />
+          <line x1="820" y1="214" x2="820" y2="232" />
+        </g>
+
+        <!-- Storage -->
+        <rect x="640" y="215" width="95" height="72" class="room-wall" />
+        <text x="687" y="251" class="room-label">Storage</text>
+
+        <!-- Room 3 -->
+        <rect x="640" y="287" width="95" height="48" class="room-wall" />
+        <text x="687" y="311" class="room-label">Room 3</text>
+
+        <!-- Room 4 -->
+        <rect x="640" y="335" width="95" height="52" class="room-wall" />
+        <text x="687" y="361" class="room-label">Room 4</text>
+
+        <!-- Center Hallway -->
+        <rect x="735" y="256" width="95" height="131" class="room-wall" />
+
+        <!-- Indoor Garden (2nd Floor) -->
+        <rect x="855" y="180" width="52" height="78" class="room-wall" />
+        <text x="881" y="213" class="room-label" font-size="12">Indoor</text>
+        <text x="881" y="229" class="room-label" font-size="12">Garden</text>
+
+        <!-- Room 7 -->
+        <rect x="907" y="130" width="68" height="128" class="room-wall" />
+        <text x="941" y="225" class="room-label">Room 7</text>
+
+        <!-- Room 8 -->
+        <rect x="975" y="178" width="68" height="80" class="room-wall" />
+        <text x="1009" y="228" class="room-label">Room 8</text>
+
+        <!-- Stairway Corridor (2nd Floor) -->
+        <rect x="830" y="258" width="213" height="22" class="room-wall" />
+        <text x="952" y="270" class="room-label" font-size="11">Stairway</text>
+
+        <!-- Room 6 -->
+        <rect x="830" y="280" width="75" height="107" class="room-wall" />
+        <text x="867" y="334" class="room-label">Room 6</text>
+
+        <!-- Room 5 -->
+        <rect x="905" y="280" width="70" height="107" class="room-wall" />
+        <text x="940" y="334" class="room-label">Room 5</text>
+
+        <!-- Right L-Void / Balcony Cutout -->
+        <path d="M 975 280 L 1043 280 L 1043 387 L 975 387 Z" class="room-wall" />
+        <path d="M 992 292 L 1008 292 L 1008 355 L 1030 355 L 1030 375 L 992 375 Z" fill="#ffffff" />
+      </svg>
+
+      <!-- THE MANOR MAP (Alternate Map) -->
+      <svg id="manorSvg" class="blueprint" viewBox="0 0 1120 680" style="display:none;" xmlns="http://www.w3.org/2000/svg">
+        <text x="530" y="45" class="map-title">The Manor Blueprint (First &amp; Second Floor)</text>
+        <!-- First Floor Manor -->
+        <text x="320" y="85" class="room-label" font-size="16">First Floor</text>
+        <rect x="160" y="110" width="320" height="440" class="room-wall" />
+        <rect x="160" y="110" width="110" height="110" class="room-wall" />
+        <text x="215" y="165" class="room-label">Kitchen</text>
+        <rect x="270" y="110" width="100" height="110" class="room-wall" />
+        <text x="320" y="165" class="room-label">Dining Room</text>
+        <rect x="370" y="110" width="110" height="110" class="room-wall" />
+        <text x="425" y="165" class="room-label">Parlor</text>
+        <rect x="160" y="220" width="100" height="140" class="room-wall" />
+        <text x="210" y="290" class="room-label">Basement Stairs</text>
+        <rect x="260" y="220" width="120" height="220" class="room-wall" />
+        <text x="320" y="330" class="room-label">Main Foyer</text>
+        <rect x="380" y="220" width="100" height="140" class="room-wall" />
+        <text x="430" y="290" class="room-label">Library</text>
+        <rect x="160" y="360" width="100" height="190" class="room-wall" />
+        <text x="210" y="455" class="room-label">Sitting Room</text>
+        <rect x="380" y="360" width="100" height="190" class="room-wall" />
+        <text x="430" y="455" class="room-label">Study</text>
+        <rect x="275" y="440" width="90" height="110" class="room-wall" />
+        <text x="320" y="495" class="room-label">Altar / Ritual</text>
+
+        <!-- Second Floor Manor -->
+        <text x="760" y="85" class="room-label" font-size="16">Second Floor</text>
+        <rect x="600" y="110" width="320" height="440" class="room-wall" />
+        <rect x="600" y="110" width="110" height="130" class="room-wall" />
+        <text x="655" y="175" class="room-label">Master Bedroom</text>
+        <rect x="810" y="110" width="110" height="130" class="room-wall" />
+        <text x="865" y="175" class="room-label">Guest Room</text>
+        <rect x="600" y="240" width="110" height="150" class="room-wall" />
+        <text x="655" y="315" class="room-label">Nursery</text>
+        <rect x="810" y="240" width="110" height="150" class="room-wall" />
+        <text x="865" y="315" class="room-label">Bathroom</text>
+        <rect x="600" y="390" width="110" height="160" class="room-wall" />
+        <text x="655" y="470" class="room-label">Attic Stairs</text>
+        <rect x="810" y="390" width="110" height="160" class="room-wall" />
+        <text x="865" y="470" class="room-label">Storage</text>
+        <text x="760" y="330" class="room-label">Upper Hall</text>
+      </svg>
+
+    </div>
+
+    <!-- Right Control Sidebar -->
+    <aside class="sidebar">
+      <div class="panel-box">
+        <div class="panel-title">Map List</div>
+        <button class="map-btn" data-map="manor">Manor</button>
+        <button class="map-btn active" data-map="inn">Inn</button>
+      </div>
+
+      <button class="action-btn" id="shareRoomBtn">
+        <span>Share room</span>
+        <span>&#10150;</span>
+      </button>
+
+      <button class="action-btn" id="streamerModeBtn">
+        <span id="streamerLabel">Streamer Mode: OFF</span>
+        <span>&#128065;</span>
+      </button>
+
+      <button class="action-btn coffee-btn" id="coffeeBtn">
+        <span>&#9749; Buy me a coffee</span>
+      </button>
+
+      <div class="panel-box">
+        <div class="panel-title">Game room</div>
+        <div style="font-size: 12px; margin-bottom: 5px; color: #ddd;">Name</div>
+        <div class="room-input-group">
+          <input type="text" class="room-input" id="roomCodeInput" maxlength="10" value="BMU394" />
+          <button class="copy-icon-btn" id="copyCodeBtn" title="Copy room code">&#128203;</button>
+        </div>
+        <button class="room-ctrl-btn join-btn" id="joinRoomBtn">Join</button>
+        <button class="room-ctrl-btn create-btn" id="createRoomBtn">Create</button>
+      </div>
+
+      <div class="footer-credit">DEVOUR Tactical Sync</div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast">Link copied to clipboard!</div>
+
+  <script>
+    const SYMBOLS = [
+      {
+        id: 'skull',
+        name: 'Skull',
+        defaultDockX: 255,
+        defaultDockY: 225,
+        svg: `<svg viewBox="0 0 24 24"><path d="M12 2C7.58 2 4 5.58 4 10c0 2.85 1.5 5.35 3.75 6.75V20c0 .55.45 1 1 1h6.5c.55 0 1-.45 1-1v-3.25C18.5 15.35 20 12.85 20 10c0-4.42-3.58-8-8-8zm-3 10.5c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm6 0c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM10 18v-2h1v2h-1zm3 0v-2h1v2h-1z"/></svg>`
+      },
+      {
+        id: 'horse',
+        name: 'Horse',
+        defaultDockX: 465,
+        defaultDockY: 162,
+        svg: `<svg viewBox="0 0 24 24"><path d="M19 7c0-1.1-.9-2-2-2h-3l-2-3-2 3H8C6.34 5 5 6.34 5 8v4l3 2v6h2v-5l3 1v4h2v-6l4-3V7zm-9 2c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>`
+      },
+      {
+        id: 'eye',
+        name: 'Eye',
+        defaultDockX: 545,
+        defaultDockY: 62,
+        svg: `<svg viewBox="0 0 24 24"><path d="M12 5C6.5 5 2 12 2 12s4.5 7 10 7 10-7 10-7-4.5-7-10-7zm0 11.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-7a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg>`
+      },
+      {
+        id: 'fire',
+        name: 'Fire',
+        defaultDockX: 615,
+        defaultDockY: 62,
+        svg: `<svg viewBox="0 0 24 24"><path d="M13.5 2s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 8.85 4 11.98 4 15.4c0 4.42 3.58 8 8 8s8-3.58 8-8c0-5.4-2.6-10.22-6.5-13.4z"/></svg>`
+      },
+      {
+        id: 'ouroboros',
+        name: 'Ouroboros',
+        defaultDockX: 668,
+        defaultDockY: 62,
+        svg: `<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-2.12-.74-4.07-1.97-5.61L21 4.5h-5v5l1.61-1.61A6.96 6.96 0 0119 12a7 7 0 11-7-7V3z"/></svg>`
+      },
+      {
+        id: 'pentagram',
+        name: 'Pentagram',
+        defaultDockX: 545,
+        defaultDockY: 325,
+        svg: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fff" stroke-width="1.8"/><polygon points="12,3 14.8,19.5 3.5,9.2 20.5,9.2 9.2,19.5" fill="none" stroke="#fff" stroke-width="1.5"/></svg>`
+      },
+      {
+        id: 'dagger',
+        name: 'Dagger',
+        defaultDockX: 255,
+        defaultDockY: 485,
+        svg: `<svg viewBox="0 0 24 24"><path d="M18.5 3.5L7 15l-2-2-1.5 1.5 2.5 2.5L3 20l1 1 3-3 2.5 2.5L11 19l-2-2L20.5 5.5 18.5 3.5z"/></svg>`
+      },
+      {
+        id: 'cross',
+        name: 'Cross',
+        defaultDockX: 332,
+        defaultDockY: 505,
+        svg: `<svg viewBox="0 0 24 24"><path d="M11 3h2v11h5v2h-5v5h-2v-5H6v-2h5V3z"/></svg>`
+      },
+      {
+        id: 'pyramid',
+        name: 'Pyramid',
+        defaultDockX: 432,
+        defaultDockY: 515,
+        svg: `<svg viewBox="0 0 24 24"><polygon points="12,3 3,20 21,20" fill="none" stroke="#fff" stroke-width="1.8"/><line x1="8.5" y1="10" x2="15.5" y2="10" stroke="#fff" stroke-width="1.5"/><line x1="6" y1="15" x2="18" y2="15" stroke="#fff" stroke-width="1.5"/></svg>`
+      },
+      {
+        id: 'hourglass',
+        name: 'Hourglass',
+        defaultDockX: 705,
+        defaultDockY: 410,
+        svg: `<svg viewBox="0 0 24 24"><path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5l-4-4V4h8v3.5l-4 4z"/></svg>`
+      }
+    ];
+
+    let currentRoom = new URLSearchParams(window.location.search).get('room') || 'BMU394';
+    let streamerMode = false;
+    let currentMap = 'inn';
+
+    const channel = new BroadcastChannel('devour_map_sync');
+
+    const statusText = document.getElementById('statusText');
+    const roomCodeInput = document.getElementById('roomCodeInput');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function updateRoomUI() {
+      const displayCode = streamerMode ? '******' : currentRoom;
+      statusText.textContent = `Online in the room ${displayCode}`;
+      roomCodeInput.value = streamerMode ? '******' : currentRoom;
+      roomCodeInput.disabled = streamerMode;
+
+      const url = new URL(window.location);
+      url.searchParams.set('room', currentRoom);
+      window.history.replaceState({}, '', url);
+    }
+
+    function getStorageKey() {
+      return `devour_room_${currentRoom}_${currentMap}`;
+    }
+
+    function savePositions() {
+      const positions = {};
+      document.querySelectorAll('.token').forEach(el => {
+        positions[el.dataset.id] = {
+          left: parseFloat(el.style.left),
+          top: parseFloat(el.style.top)
+        };
+      });
+      localStorage.setItem(getStorageKey(), JSON.stringify(positions));
+      channel.postMessage({
+        type: 'SYNC_POSITIONS',
+        room: currentRoom,
+        map: currentMap,
+        positions
+      });
+    }
+
+    function loadPositions() {
+      const saved = localStorage.getItem(getStorageKey());
+      const positions = saved ? JSON.parse(saved) : null;
+
+      SYMBOLS.forEach((sym, index) => {
+        const el = document.querySelector(`.token[data-id="${sym.id}"]`);
+        if (!el) return;
+        if (positions && positions[sym.id]) {
+          el.style.left = `${positions[sym.id].left}px`;
+          el.style.top = `${positions[sym.id].top}px`;
+        } else {
+          el.style.left = `${sym.defaultDockX}px`;
+          el.style.top = `${sym.defaultDockY}px`;
+        }
+      });
+    }
+
+    function resetAllTokens() {
+      SYMBOLS.forEach((sym, idx) => {
+        const el = document.querySelector(`.token[data-id="${sym.id}"]`);
+        if (el) {
+          el.style.left = `${340 + idx * 54}px`;
+          el.style.top = `14px`;
+        }
+      });
+      savePositions();
+      showToast('All symbols returned to top bar');
+    }
+
+    // Create draggable tokens
+    function initTokens() {
+      SYMBOLS.forEach(sym => {
+        const token = document.createElement('div');
+        token.className = 'token';
+        token.dataset.id = sym.id;
+        token.title = `${sym.name} (Drag to move, Double-click to park at top)`;
+        token.innerHTML = sym.svg;
+        document.body.appendChild(token);
+
+        let isDragging = false;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        token.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          token.setPointerCapture(e.pointerId);
+          const rect = token.getBoundingClientRect();
+          offsetX = e.clientX - rect.left;
+          offsetY = e.clientY - rect.top;
+        });
+
+        token.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const x = Math.max(0, Math.min(window.innerWidth - 44, e.clientX - offsetX));
+          const y = Math.max(0, Math.min(window.innerHeight - 44, e.clientY - offsetY));
+          token.style.left = `${x}px`;
+          token.style.top = `${y}px`;
+        });
+
+        token.addEventListener('pointerup', (e) => {
+          if (!isDragging) return;
+          isDragging = false;
+          token.releasePointerCapture(e.pointerId);
+          savePositions();
+        });
+
+        token.addEventListener('dblclick', () => {
+          const idx = SYMBOLS.findIndex(s => s.id === sym.id);
+          token.style.left = `${340 + idx * 54}px`;
+          token.style.top = `14px`;
+          savePositions();
+        });
+      });
+
+      loadPositions();
+    }
+
+    // Listen for cross-tab room updates
+    channel.onmessage = (event) => {
+      const data = event.data;
+      if (data.type === 'SYNC_POSITIONS' && data.room === currentRoom && data.map === currentMap) {
+        Object.entries(data.positions).forEach(([id, pos]) => {
+          const el = document.querySelector(`.token[data-id="${id}"]`);
+          if (el) {
+            el.style.left = `${pos.left}px`;
+            el.style.top = `${pos.top}px`;
+          }
+        });
+      }
+    };
+
+    // Map Switching
+    document.querySelectorAll('.map-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMap = btn.dataset.map;
+
+        document.getElementById('innSvg').style.display = currentMap === 'inn' ? 'block' : 'none';
+        document.getElementById('manorSvg').style.display = currentMap === 'manor' ? 'block' : 'none';
+        loadPositions();
+      });
+    });
+
+    // Share Room
+    document.getElementById('shareRoomBtn').addEventListener('click', () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${currentRoom}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        showToast(`Room URL copied (${currentRoom})`);
+      }).catch(() => {
+        showToast(`Share code: ${currentRoom}`);
+      });
+    });
+
+    // Copy Room Code
+    document.getElementById('copyCodeBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(currentRoom);
+      showToast(`Room code ${currentRoom} copied!`);
+    });
+
+    // Streamer Mode
+    document.getElementById('streamerModeBtn').addEventListener('click', () => {
+      streamerMode = !streamerMode;
+      document.getElementById('streamerLabel').textContent = `Streamer Mode: ${streamerMode ? 'ON' : 'OFF'}`;
+      updateRoomUI();
+    });
+
+    // Join Room
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      if (streamerMode) {
+        showToast('Disable Streamer Mode to enter a room code');
+        return;
+      }
+      const val = roomCodeInput.value.trim().toUpperCase();
+      if (val) {
+        currentRoom = val;
+        updateRoomUI();
+        loadPositions();
+        showToast(`Joined room ${currentRoom}`);
+      }
+    });
+
+    // Create New Room
+    document.getElementById('createRoomBtn').addEventListener('click', () => {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      currentRoom = code;
+      updateRoomUI();
+      resetAllTokens();
+      showToast(`Created new room ${currentRoom}`);
+    });
+
+    // Buy me a coffee
+    document.getElementById('coffeeBtn').addEventListener('click', () => {
+      showToast('Support link placeholder — ready for your BuyMeACoffee URL!');
+    });
+
+    document.getElementById('resetTokensBtn').addEventListener('click', resetAllTokens);
+
+    // Initialize
+    updateRoomUI();
+    initTokens();
+  </script>
+</body>
+</html>

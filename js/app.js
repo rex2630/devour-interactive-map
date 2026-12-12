@@ -108,7 +108,60 @@
                 }
             ];
 
-            const SYMBOL_MAP = Object.fromEntries(RITUAL_SYMBOLS.map((s) => [s.id, s]));
+            const TOWN_SYMBOLS = [
+                {
+                    id: 'town-icon-01',
+                    label: 'Western revolver',
+                    svgInner: '<image href="./assets/town-icons/town-icon-01.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-02',
+                    label: 'Western cowboy hat',
+                    svgInner: '<image href="./assets/town-icons/town-icon-02.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-03',
+                    label: 'Pickaxe',
+                    svgInner: '<image href="./assets/town-icons/town-icon-03.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-04',
+                    label: 'Wooden crate with Z',
+                    svgInner: '<image href="./assets/town-icons/town-icon-04.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-05',
+                    label: 'Dollar',
+                    svgInner: '<image href="./assets/town-icons/town-icon-05.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-06',
+                    label: 'Horseshoe',
+                    svgInner: '<image href="./assets/town-icons/town-icon-06.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-07',
+                    label: 'Bottle',
+                    svgInner: '<image href="./assets/town-icons/town-icon-07.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-08',
+                    label: 'Western sheriff badge',
+                    svgInner: '<image href="./assets/town-icons/town-icon-08.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-09',
+                    label: 'Bed',
+                    svgInner: '<image href="./assets/town-icons/town-icon-09.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                },
+                {
+                    id: 'town-icon-10',
+                    label: 'Plain black sack',
+                    svgInner: '<image href="./assets/town-icons/town-icon-10.png" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>'
+                }
+            ];
+
+                        const SYMBOL_MAP = Object.fromEntries([...RITUAL_SYMBOLS, ...TOWN_SYMBOLS].map((s) => [s.id, s]));
 
             // =========================================================================
             // 2. RED SPAWN DOTS ON FLOOR PLANS (Exact room coordinates, zero overlap)
@@ -130,7 +183,19 @@
                     { id: 'inn-f2-hotel-bl', floor: 'Second Floor', room: 'Hotel Room', x: 1665.17, y: 666.84 },
                     { id: 'inn-f2-hotel-br', floor: 'Second Floor', room: 'Hotel Room', x: 1762.04, y: 666.84 }
                 ],
-                manor: []
+                manor: [],
+                town: [
+                    { id: 'town-bank', floor: 'Town', room: 'Bank', x: 550, y: 610, hasFloor: true },
+                    { id: 'town-hotel', floor: 'Town', room: 'Hotel', x: 480, y: 310, hasFloor: true },
+                    { id: 'town-general-store', floor: 'Town', room: 'General Store', x: 310, y: 400, hasFloor: true },
+                    { id: 'town-saloon', floor: 'Town', room: 'Saloon', x: 775, y: 490, hasFloor: true },
+                    { id: 'town-sheriffs-office', floor: 'Town', room: "Sheriff's Office", x: 675, y: 280, hasFloor: true },
+                    { id: 'town-mine', floor: 'Town', room: 'Mine', x: 620, y: 120, hasFloor: false },
+                    { id: 'town-storage', floor: 'Town', room: 'Storage / Warehouse', x: 625, y: 570, hasFloor: false },
+                    { id: 'town-stables', floor: 'Town', room: 'Stables', x: 170, y: 580, hasFloor: false },
+                    { id: 'town-clothing-store', floor: 'Town', room: 'Clothing Store', x: 850, y: 220, hasFloor: true },
+                    { id: 'town-gun-store', floor: 'Town', room: 'Gun Store', x: 970, y: 415, hasFloor: true }
+                ]
             };
 
             const MANOR_GRAVES = [
@@ -152,10 +217,12 @@
                 src: `./assets/manor-head-${String(i + 1).padStart(2, '0')}.jpg`
             }));
             const ALL_GRAVE_IDS = new Set(MANOR_GRAVES.map((p) => p.id));
+            const TOWN_FLOOR_IDS = new Set(SPAWN_POINTS.town.filter((p) => p.hasFloor).map((p) => p.id));
 
             const ALL_SPAWN_IDS = new Set([
                 ...SPAWN_POINTS.inn.map((p) => p.id),
-                ...SPAWN_POINTS.manor.map((p) => p.id)
+                ...SPAWN_POINTS.manor.map((p) => p.id),
+                ...SPAWN_POINTS.town.map((p) => p.id)
             ]);
 
             // =========================================================================
@@ -202,6 +269,7 @@
                 activeMap: getInitialMap(),
                 streamerMode: false,
                 assignments: createDefaultAssignments(),
+                townFloors: Object.fromEntries(SPAWN_POINTS.town.map((p) => [p.id, 0])),
                 graveAssignments: Object.fromEntries(MANOR_GRAVES.map((p) => [p.id, null])),
                 selectedSpotId: null,
                 selectedSpotType: 'ritual',
@@ -225,6 +293,7 @@
                 mapTownWrapper: document.getElementById('map-town-wrapper'),
                 mapSoonWrapper: document.getElementById('map-soon-wrapper'),
                 innSpawnLayer: document.getElementById('inn-spawn-layer'),
+                townSpawnLayer: document.getElementById('town-spawn-layer'),
                 manorSpawnLayer: document.getElementById('manor-spawn-layer'),
                 btnMapManor: document.getElementById('btn-map-manor'),
                 btnMapTown: document.getElementById('btn-map-town'),
@@ -374,7 +443,7 @@
                     'Join':'Join','KITCHEN':'KITCHEN','LAUNDRY':'LAUNDRY','LIBRARY':'LIBRARY','LOCATION':'LOCATION','LONG GALLERY':'LONG GALLERY',
                     'MAIN HALL':'MAIN HALL','MASTER ROOM':'MASTER ROOM','Name':'Name','ONSEN':'ONSEN','RECEPTION':'RECEPTION','RECREATION':'RECREATION',
                     'RITUAL':'RITUAL','RITUAL ATTIC':'RITUAL ATTIC','ROOM':'ROOM','SECOND FLOOR':'SECOND FLOOR','SECOND FLOOR & ATTIC':'SECOND FLOOR & ATTIC',
-                    'SIDE ROOM':'SIDE ROOM','SOON...':'SOON...','MINE':'MINE','HOTEL':'HOTEL','SHERIFF OFFICE':'SHERIFF OFFICE','OFFICE':'OFFICE','CLOTHING STORE':'CLOTHING STORE','STORE':'STORE','HEALTH STORE':'HEALTH STORE','MAIN STRIP':'MAIN STRIP','STABLES':'STABLES','BANK':'BANK','SALOON':'SALOON','WEAPON STORE':'WEAPON STORE','WINDMILL':'WINDMILL','HOLE FROM ROOF INTO BANK':'HOLE FROM ROOF INTO BANK','CHURCH':'CHURCH','RITUAL AREA':'RITUAL AREA','GRAVEYARD':'GRAVEYARD','START LOCATION':'START LOCATION','LOCATION':'LOCATION','STORAGE':'STORAGE','STUDY':'STUDY','Second floor':'Second floor',
+                    'SIDE ROOM':'SIDE ROOM','SOON...':'SOON...','MINE':'MINE','HOTEL':'HOTEL','GENERAL STORE':'GENERAL STORE','GUN STORE':'GUN STORE','STORAGE':'STORAGE','SHERIFF OFFICE':'SHERIFF OFFICE','OFFICE':'OFFICE','CLOTHING STORE':'CLOTHING STORE','STORE':'STORE','HEALTH STORE':'HEALTH STORE','MAIN STRIP':'MAIN STRIP','STABLES':'STABLES','BANK':'BANK','SALOON':'SALOON','WEAPON STORE':'WEAPON STORE','WINDMILL':'WINDMILL','HOLE FROM ROOF INTO BANK':'HOLE FROM ROOF INTO BANK','CHURCH':'CHURCH','RITUAL AREA':'RITUAL AREA','GRAVEYARD':'GRAVEYARD','START LOCATION':'START LOCATION','LOCATION':'LOCATION','STORAGE':'STORAGE','STUDY':'STUDY','Second floor':'Second floor',
                     'Streamer Mode: OFF':'Streamer Mode: OFF','red spawn dot':'red spawn dot','UPPER HALL':'UPPER HALL','VERANDA':'VERANDA'
                 },
                 cs: {
@@ -387,7 +456,7 @@
                     'Join':'Připojit se','KITCHEN':'KUCHYNĚ','LAUNDRY':'PRÁDELNA','LIBRARY':'KNIHOVNA','LOCATION':'UMÍSTĚNÍ','LONG GALLERY':'DLOUHÁ GALERIE',
                     'MAIN HALL':'HLAVNÍ SÁL','MASTER ROOM':'HLAVNÍ POKOJ','Name':'Jméno','ONSEN':'ONSEN','RECEPTION':'RECEPCE','RECREATION':'ODPOČINKOVÁ ZÓNA',
                     'RITUAL':'RITUÁL','RITUAL ATTIC':'RITUÁLNÍ PODKROVÍ','ROOM':'POKOJ','SECOND FLOOR':'DRUHÉ PODLAŽÍ','SECOND FLOOR & ATTIC':'DRUHÉ PODLAŽÍ A PODKROVÍ',
-                    'SIDE ROOM':'POSTRANNÍ MÍSTNOST','SOON...':'JIŽ BRZY...','MINE':'DŮL','HOTEL':'HOTEL','SHERIFF OFFICE':'ŠERIFOVA KANCELÁŘ','OFFICE':'KANCELÁŘ','CLOTHING STORE':'OBCHOD S ODĚVY','STORE':'OBCHOD','HEALTH STORE':'LÉKÁRNA','MAIN STRIP':'HLAVNÍ ULICE','STABLES':'STÁJE','BANK':'BANKA','SALOON':'SALÓN','WEAPON STORE':'ZBROJNICe','WINDMILL':'VĚTRNÝ MLÝN','HOLE FROM ROOF INTO BANK':'OTVOR ZE STŘECHY DO BANKY','CHURCH':'KOSTEL','RITUAL AREA':'RITUÁLNÍ MÍSTO','GRAVEYARD':'HŘBITOV','START LOCATION':'START','LOCATION':'MÍSTO','STORAGE':'SKLAD','STUDY':'PRACOVNA','Second floor':'Druhé podlaží',
+                    'SIDE ROOM':'POSTRANNÍ MÍSTNOST','SOON...':'JIŽ BRZY...','MINE':'DŮL','HOTEL':'HOTEL','GENERAL STORE':'OBCHOD SE SMÍŠENÝM ZBOŽÍM','GUN STORE':'PRODEJNA ZBRANÍ','STORAGE':'SKLAD','SHERIFF OFFICE':'ŠERIFOVA KANCELÁŘ','OFFICE':'KANCELÁŘ','CLOTHING STORE':'OBCHOD S ODĚVY','STORE':'OBCHOD','HEALTH STORE':'LÉKÁRNA','MAIN STRIP':'HLAVNÍ ULICE','STABLES':'STÁJE','BANK':'BANKA','SALOON':'SALÓN','WEAPON STORE':'ZBROJNICe','WINDMILL':'VĚTRNÝ MLÝN','HOLE FROM ROOF INTO BANK':'OTVOR ZE STŘECHY DO BANKY','CHURCH':'KOSTEL','RITUAL AREA':'RITUÁLNÍ MÍSTO','GRAVEYARD':'HŘBITOV','START LOCATION':'START','LOCATION':'MÍSTO','STORAGE':'SKLAD','STUDY':'PRACOVNA','Second floor':'Druhé podlaží',
                     'Streamer Mode: OFF':'Streamovací režim: VYPNUTO','red spawn dot':'červený bod spawnu','UPPER HALL':'HORNÍ CHODBA','VERANDA':'VERANDA'
                 }
             };
@@ -619,6 +688,42 @@
                         'aria-label': `${spot.floor} - ${spot.room}`
                     });
 
+                    if (mapKey === 'town') {
+                        // One red clickable marker. Assigned artwork and floor indicator
+                        // are both contained inside this same circle.
+                        group.appendChild(createSvgElement('circle', {
+                            class: 'assigned-badge-bg', cx: 0, cy: 0, r: 24
+                        }));
+
+                        if (assignedSymbolId && SYMBOL_MAP[assignedSymbolId]) {
+                            const symbolIcon = createSvgElement('g', {
+                                transform: spot.hasFloor ? 'translate(0 -7) scale(.68)' : 'scale(.9)',
+                                'pointer-events': 'none'
+                            });
+                            symbolIcon.innerHTML = SYMBOL_MAP[assignedSymbolId].svgInner;
+                            group.appendChild(symbolIcon);
+                        }
+
+                        if (spot.hasFloor) {
+                            const selectedFloor = state.townFloors[spot.id] ?? 0;
+                            const floorText = createSvgElement('text', {
+                                x: -5, y: 19, 'text-anchor': 'middle',
+                                'font-size': 10, 'font-weight': 800,
+                                fill: '#ffffff', 'pointer-events': 'none'
+                            });
+                            floorText.textContent = String(selectedFloor);
+                            group.appendChild(floorText);
+
+                            const stairs = createSvgElement('g', {
+                                transform: 'translate(1 7) scale(.29)',
+                                fill: 'none', stroke: '#ffffff', 'stroke-width': 4,
+                                'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+                                'pointer-events': 'none'
+                            });
+                            stairs.innerHTML = '<path d="M2 28h10V18h10V8h10V-2h10"/>';
+                            group.appendChild(stairs);
+                        }
+                    } else {
                     // Hover / selection highlight ring
                     group.appendChild(createSvgElement('circle', {
                         class: 'spawn-dot-ring',
@@ -654,6 +759,7 @@
                         }));
                     }
 
+                    }
                     group.addEventListener('click', (e) => {
                         e.stopPropagation();
                         openSymbolPopoverForSpot(spot, group);
@@ -674,6 +780,7 @@
             function renderSpawnLayers() {
                 renderSpawnLayerForMap('inn', dom.innSpawnLayer);
                 renderSpawnLayerForMap('manor', dom.manorSpawnLayer);
+                renderSpawnLayerForMap('town', dom.townSpawnLayer);
 
                 // Re-rendering markers after a multiplayer update must preserve
                 // the currently selected floor instead of revealing both floors.
@@ -687,7 +794,10 @@
                 dom.popoverSymbolsGrid.classList.remove('hidden');
                 dom.graveHeadsGrid.classList.add('hidden');
 
-                RITUAL_SYMBOLS.forEach((sym) => {
+                const availableSymbols = state.selectedSpotId && state.selectedSpotId.startsWith('town-')
+                    ? TOWN_SYMBOLS
+                    : RITUAL_SYMBOLS;
+                availableSymbols.forEach((sym) => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'symbol-choice-btn';
@@ -696,7 +806,7 @@
                     btn.setAttribute('data-symbol-id', sym.id);
 
                     btn.innerHTML = `
-                        <svg viewBox="-13 -13 26 26" class="w-7 h-7 overflow-visible" aria-hidden="true">
+                        <svg viewBox="-21 -21 42 42" class="w-9 h-9 overflow-visible" aria-hidden="true">
                             ${sym.svgInner}
                         </svg>
                     `;
@@ -731,6 +841,8 @@
                 const marker = dom.innSpawnLayer.querySelector(
                     `[data-spot-id="${state.selectedSpotId}"]`
                 ) || dom.manorSpawnLayer.querySelector(
+                    `[data-spot-id="${state.selectedSpotId}"]`
+                ) || dom.townSpawnLayer.querySelector(
                     `[data-spot-id="${state.selectedSpotId}"]`
                 );
                 if (!marker) return;
@@ -769,12 +881,36 @@
                 dom.popoverSymbolsGrid.classList.remove('hidden');
                 dom.graveHeadsGrid.classList.add('hidden');
                 state.selectedSpotId = spot.id;
+                buildPopoverSymbolButtons();
                 renderSpawnLayers();
 
                 const currentSym = state.assignments[spot.id] || null;
                 highlightSelectedSymbolInPopover(currentSym);
 
                 dom.popoverSpotTitle.textContent = `${spot.floor} • ${spot.room}`;
+                let townFloorControls = document.getElementById('town-floor-controls');
+                if (townFloorControls) townFloorControls.remove();
+                if (spot.id.startsWith('town-') && spot.hasFloor) {
+                    townFloorControls = document.createElement('div');
+                    townFloorControls.id = 'town-floor-controls';
+                    townFloorControls.className = 'flex items-center justify-center gap-2 my-2';
+                    [-1, 0, 1].forEach((floorValue) => {
+                        const floorButton = document.createElement('button');
+                        floorButton.type = 'button';
+                        floorButton.textContent = floorValue > 0 ? `+${floorValue}` : String(floorValue);
+                        floorButton.className = 'px-3 py-1 rounded border border-white/20 text-sm font-bold hover:bg-red-700';
+                        if ((state.townFloors[spot.id] ?? 0) === floorValue) floorButton.classList.add('bg-red-700');
+                        floorButton.addEventListener('click', (event) => {
+                            event.stopPropagation();
+                            state.townFloors[spot.id] = floorValue;
+                            broadcastStateUpdate({ townFloorUpdate: { spotId: spot.id, floor: floorValue } });
+                            renderSpawnLayers();
+                            openSymbolPopoverForSpot(spot);
+                        });
+                        townFloorControls.appendChild(floorButton);
+                    });
+                    dom.popover.insertBefore(townFloorControls, dom.popoverSymbolsGrid);
+                }
                 dom.popoverClearBtn.textContent = 'Clear Spot (Red Dot)';
                 dom.popover.classList.remove('hidden');
 
@@ -809,6 +945,7 @@
 
             function clearAllAssignments(shouldBroadcast = true) {
                 state.assignments = createDefaultAssignments();
+                state.townFloors = Object.fromEntries(SPAWN_POINTS.town.map((p) => [p.id, 0]));
                 state.graveAssignments = Object.fromEntries(MANOR_GRAVES.map((p) => [p.id, null]));
                 closeSymbolPopover();
                 renderSpawnLayers();
@@ -816,6 +953,7 @@
                 if (shouldBroadcast) {
                     broadcastStateUpdate({
                         assignments: state.assignments,
+                        townFloors: state.townFloors,
                         graveAssignments: state.graveAssignments
                     });
                 }
@@ -844,6 +982,11 @@
                         }
                         state.assignments = next;
                     }
+                    if (payload.state.townFloors && typeof payload.state.townFloors === 'object') {
+                        for (const [k, v] of Object.entries(payload.state.townFloors)) {
+                            if (TOWN_FLOOR_IDS.has(k) && [-1, 0, 1].includes(v)) state.townFloors[k] = v;
+                        }
+                    }
                     if (payload.state.graveAssignments && typeof payload.state.graveAssignments === 'object') {
                         const graves = Object.fromEntries(MANOR_GRAVES.map((p) => [p.id, null]));
                         for (const [k, v] of Object.entries(payload.state.graveAssignments)) {
@@ -861,6 +1004,10 @@
                         state.assignments[spotId] = symbolId && SYMBOL_MAP[symbolId] ? symbolId : null;
                         renderSpawnLayers();
                     }
+                    if (payload.townFloorUpdate && TOWN_FLOOR_IDS.has(payload.townFloorUpdate.spotId) && [-1, 0, 1].includes(payload.townFloorUpdate.floor)) {
+                        state.townFloors[payload.townFloorUpdate.spotId] = payload.townFloorUpdate.floor;
+                        renderSpawnLayers();
+                    }
                     if (payload.graveSpotUpdate && ALL_GRAVE_IDS.has(payload.graveSpotUpdate.spotId)) {
                         const { spotId, headId } = payload.graveSpotUpdate;
                         state.graveAssignments[spotId] = MANOR_HEADS.some((h) => h.id === headId) ? headId : null;
@@ -872,6 +1019,12 @@
                             if (ALL_GRAVE_IDS.has(k) && MANOR_HEADS.some((h) => h.id === v)) graves[k] = v;
                         }
                         state.graveAssignments = graves;
+                        renderSpawnLayers();
+                    }
+                    if (payload.townFloors && typeof payload.townFloors === 'object') {
+                        for (const [k, v] of Object.entries(payload.townFloors)) {
+                            if (TOWN_FLOOR_IDS.has(k) && [-1, 0, 1].includes(v)) state.townFloors[k] = v;
+                        }
                         renderSpawnLayers();
                     }
                     if (payload.assignments && typeof payload.assignments === 'object') {
@@ -948,6 +1101,7 @@
                             state: {
                                 activeMap: state.activeMap,
                                 assignments: state.assignments,
+                                townFloors: state.townFloors,
                                 graveAssignments: state.graveAssignments
                             }
                         });

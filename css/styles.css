@@ -260,3 +260,31 @@ main > aside {
         min-width: 0 !important;
     }
 }
+
+
+/* Sidebar layout fix: map canvas and sidebar are now sibling children of main. */
+@media (min-width: 761px) {
+  main {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+  }
+  main > div:first-child {
+    flex: 1 1 0% !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  main > aside {
+    position: relative !important;
+    flex: 0 0 238px !important;
+    width: 238px !important;
+    min-width: 238px !important;
+    margin: 0 !important;
+  }
+}
+@media (max-width: 760px) {
+  main { display: flex !important; flex-direction: column !important; }
+  main > div:first-child, main > aside { width: 100% !important; min-width: 0 !important; }
+}

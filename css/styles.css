@@ -220,3 +220,43 @@ main > aside {
         grid-row: auto;
     }
 }
+
+
+/* Final desktop sidebar placement override.
+   The original responsive rule switched the main area to a column up to 1050px,
+   which caused the sidebar to drop below the map on many laptop/tablet widths.
+   Keep the map and sidebar in one row until the viewport is genuinely narrow. */
+@media (min-width: 761px) {
+    main {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 24px !important;
+    }
+    main > div:first-child {
+        flex: 1 1 0% !important;
+        width: auto !important;
+        min-width: 0 !important;
+    }
+    main > aside {
+        display: flex !important;
+        flex: 0 0 238px !important;
+        width: 238px !important;
+        min-width: 238px !important;
+        margin-left: auto !important;
+    }
+}
+@media (max-width: 760px) {
+    main {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+    }
+    main > div:first-child,
+    main > aside {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+}
